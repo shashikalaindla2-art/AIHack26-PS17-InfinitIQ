@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}<h2 class="page-title"><i class="bi bi-bar-chart-line"></i> AI Citizen Feedback &amp; Complaint Analytics</h2><p class="small text-muted">Computed from SQLite records. Demo data and flood scores are simulated.</p>
+<div class="row g-3 mb-3 text-center">
+<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{tot}}</div><small>Total Complaints</small></div></div>
+<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{res}}</div><small>Resolved</small></div></div>
+<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{avg_rating}}/5</div><small>Satisfaction ({{fb_count}} reviews)</small></div></div>
+<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{masters|length}}</div><small>Merged Master Clusters</small></div></div>
+</div>
+<div class="row g-3 mb-3">
+<div class="col-lg-6"><div class="card p-3"><h5>Area-Wise Complaints &amp; Flood Risk</h5><canvas id="areaChart"></canvas></div></div>
+<div class="col-lg-6"><div class="card p-3"><h5>Department Performance</h5><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Department</th><th>Total</th><th>Resolved</th><th>Avg Urgency</th></tr></thead><tbody>{% for d in dept_perf %}<tr><td>{{d.dept}}</td><td>{{d.total}}</td><td>{{d.resolved}}</td><td>{{d.avg_score}}</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card p-3"><h5>Duplicate Complaint Grouping (Master Incidents)</h5>{% for m in masters %}<div class="border-bottom py-2 small"><b>{{m.master_id}}</b> · {{m.area}} · {{m.dept}} · <span class="badge bg-teal">{{m.citizens}} affected reports</span></div>{% else %}<p class="text-muted small">No multi-complaint clusters yet.</p>{% endfor %}</div></div>
+<div class="col-lg-6"><div class="card p-3"><h5>Recent Citizen Feedback &amp; Ratings</h5>{% for f in recent_fb %}<div class="border-bottom py-2 small"><b>{{f.cid}}</b> · Rating: <b>{{f.rating}}/5</b> · {{f.comment or 'No comment'}}</div>{% else %}<p class="text-muted small">No feedback submitted yet.</p>{% endfor %}</div></div>
+</div>{% endblock %}
+{% block js %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script><script>
+const A={{area_stats|tojson}};
+new Chart(document.getElementById('areaChart'),{type:'bar',data:{labels:A.map(x=>x.area),datasets:[{label:'Complaints',data:A.map(x=>x.total),backgroundColor:'#0f9d9a'},{label:'Flood Risk (0-100)',data:A.map(x=>x.flood.risk_score),backgroundColor:'#0b1f3f'}]}});
+</script>{% endblock %}

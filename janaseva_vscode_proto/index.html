@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#102b50" />
+  <title>Janaseva — Citizen Grievance Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Janaseva home">
+        <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19 24 8l17 11v3H7zM11 24h26v3H11zM14 28h4v10h-4zm8 0h4v10h-4zm8 0h4v10h-4zM8 40h32v3H8z" fill="currentColor"/><path d="M5 14c5-7 12-10 19-10M43 14c-5-7-12-10-19-10" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="18" r="3" fill="#22a06b"/></svg></span>
+        <span><strong>jana<span>seva</span></strong><small>Citizen first. Action always.</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span> Overview</button>
+        <button class="nav-item" data-view="incidents"><span class="nav-icon">◎</span> Master incidents <span class="nav-count" id="incidentNavCount">8</span></button>
+        <button class="nav-item" data-view="complaints"><span class="nav-icon">▤</span> All complaints</button>
+        <button class="nav-item" data-view="tracking"><span class="nav-icon">⌁</span> Track a complaint</button>
+      </nav>
+      <div class="workspace-label second-label">MANAGEMENT</div>
+      <nav class="side-nav">
+        <button class="nav-item" data-view="officer"><span class="nav-icon">◈</span> Officer workspace</button>
+        <button class="nav-item" data-view="analytics"><span class="nav-icon">▥</span> Area insights</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <div class="help-icon">✦</div>
+          <strong>Need a hand?</strong>
+          <p>Learn how Janaseva turns reports into action.</p>
+          <button class="text-button" id="howItWorksBtn">How it works <span>→</span></button>
+        </div>
+        <div class="profile-row">
+          <div class="avatar">DA</div>
+          <div class="profile-text"><strong>District Admin</strong><small>Demo workspace</small></div>
+          <span class="more">•••</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu">☰</button>
+        <div class="crumb"><span>Workspace</span><b>/</b><strong id="crumbTitle">Overview</strong></div>
+        <div class="top-actions">
+          <span class="live-pill"><i></i> LIVE DEMO</span>
+          <button class="icon-button" id="notificationsBtn" aria-label="Notifications">♧<em></em></button>
+          <div class="top-avatar">DA</div>
+        </div>
+      </header>
+
+      <section class="page active" id="view-overview">
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> PUBLIC SERVICE INTELLIGENCE</div>
+            <h1>Good morning, Admin <span class="wave">✦</span></h1>
+            <p class="subheading">One view of what citizens are saying — and what your teams are doing about it.</p>
+          </div>
+          <button class="primary-button" id="newComplaintBtn"><span>＋</span> Register complaint</button>
+        </div>
+
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <div class="hero-chip"><span class="sparkle">✦</span> AI-POWERED GRIEVANCE INTELLIGENCE</div>
+            <h2>Every voice matters.<br><span>Every issue gets action.</span></h2>
+            <p>Janaseva connects similar complaints, finds the right department and keeps every citizen informed — from report to resolution.</p>
+            <button class="hero-link" data-goto="incidents">Explore master incidents <span>↗</span></button>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="art-building"><span class="flag">🇮🇳</span><div class="roof"></div><div class="columns"><i></i><i></i><i></i><i></i></div><div class="base"></div></div>
+            <div class="people-bubble"><span>●</span><span>●</span><span>●</span><small>citizens</small></div>
+            <div class="check-bubble">✓</div>
+            <div class="ai-bubble">✦ AI</div>
+          </div>
+          <div class="hero-decoration"></div>
+        </div>
+
+        <div class="section-heading">
+          <div><h3>District at a glance</h3><p>Live overview of grievance activity</p></div>
+          <div class="date-label"><span>◷</span> Today, <span id="todayDate"></span></div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span class="stat-icon blue">▤</span><span class="trend positive">↑ 12.8%</span></div><div class="stat-number" id="totalComplaints">1,284</div><div class="stat-label">Total complaints received</div><div class="stat-foot"><span class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> vs. previous 30 days</div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-icon amber">◷</span><span class="trend warning">Needs attention</span></div><div class="stat-number" id="pendingCount">186</div><div class="stat-label">Awaiting resolution</div><div class="stat-foot"><span class="dot amber-dot"></span> 24 approaching SLA deadline</div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-icon green">✓</span><span class="trend positive">↑ 8.4%</span></div><div class="stat-number">1,042</div><div class="stat-label">Successfully resolved</div><div class="stat-foot"><span class="dot green-dot"></span> 81.1% resolution rate</div></article>
+          <article class="stat-card"><div class="stat-top"><span class="stat-icon violet">⌘</span><span class="trend neutral">AI grouped</span></div><div class="stat-number" id="masterCount">248</div><div class="stat-label">Master incidents created</div><div class="stat-foot"><span class="dot violet-dot"></span> 436 duplicate reports linked</div></article>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel incident-panel">
+            <div class="panel-header"><div><h3>Priority master incidents</h3><p>Grouped reports that need attention</p></div><button class="quiet-button" data-goto="incidents">View all <span>→</span></button></div>
+            <div class="table-wrap"><table><thead><tr><th>MASTER INCIDENT</th><th>DEPARTMENT</th><th>REPORTS</th><th>PRIORITY</th><th>STATUS</th></tr></thead><tbody id="priorityIncidentRows"></tbody></table></div>
+          </section>
+          <section class="panel activity-panel">
+            <div class="panel-header"><div><h3>Recent activity</h3><p>Latest updates from field teams</p></div><span class="activity-live"><i></i> Updating</span></div>
+            <div class="activity-list" id="activityList"></div>
+          </section>
+        </div>
+        <div class="bottom-grid">
+          <section class="panel department-panel"><div class="panel-header"><div><h3>Complaints by department</h3><p>Distribution across public services</p></div><button class="more-button">•••</button></div><div id="departmentBars" class="department-bars"></div></section>
+          <section class="panel sla-panel"><div class="panel-header"><div><h3>SLA performance</h3><p>Resolution within service deadlines</p></div><span class="sla-score">92.4%</span></div><div class="sla-progress"><span></span></div><div class="sla-legend"><span><i class="green-dot dot"></i> Within SLA <b>92.4%</b></span><span><i class="amber-dot dot"></i> At risk <b>5.1%</b></span><span><i class="red-dot dot"></i> Breached <b>2.5%</b></span></div><div class="sla-note">✦ <span>Performance is up 4.2% compared with last month.</span></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="view-incidents">
+        <div class="page-title-row"><div><div class="eyebrow">INTELLIGENCE CENTER</div><h1>Master incidents</h1><p class="subheading">Similar complaints grouped into one actionable issue — individual complaint IDs remain linked.</p></div><button class="primary-button" id="incidentCreateBtn">＋ New complaint</button></div>
+        <div class="filter-row"><div class="search-box">⌕ <input id="incidentSearch" placeholder="Search incident, area or issue..." /></div><select id="incidentStatus"><option value="all">All statuses</option><option>In progress</option><option>Awaiting action</option><option>Resolved</option></select><select id="incidentPriority"><option value="all">All priorities</option><option>Critical</option><option>High</option><option>Medium</option></select></div>
+        <div class="incident-grid" id="incidentGrid"></div>
+      </section>
+
+      <section class="page" id="view-complaints">
+        <div class="page-title-row"><div><div class="eyebrow">CITIZEN REPORTS</div><h1>All complaints</h1><p class="subheading">Every citizen report keeps its own ID and history, even when linked to a shared incident.</p></div><button class="primary-button" id="complaintCreateBtn">＋ Register complaint</button></div>
+        <div class="filter-row"><div class="search-box">⌕ <input id="complaintSearch" placeholder="Search complaint ID, issue or area..." /></div><select id="complaintLanguage"><option value="all">All languages</option><option>English</option><option>Telugu</option><option>Telugu-English</option></select></div>
+        <section class="panel"><div class="table-wrap"><table class="full-table"><thead><tr><th>COMPLAINT ID</th><th>ISSUE SUMMARY</th><th>AREA</th><th>LANGUAGE</th><th>MASTER INCIDENT</th><th>STATUS</th><th></th></tr></thead><tbody id="complaintRows"></tbody></table></div></section>
+      </section>
+
+      <section class="page" id="view-tracking">
+        <div class="page-title-row"><div><div class="eyebrow">CITIZEN PORTAL</div><h1>Track your complaint</h1><p class="subheading">Follow progress, officer actions and the next expected milestone.</p></div></div>
+        <div class="tracking-search panel"><div class="track-search-icon">⌕</div><div><strong>Enter your complaint ID</strong><p>Example: JS-2026-1042</p></div><div class="track-input-wrap"><input id="trackIdInput" placeholder="Enter complaint ID..." /><button class="primary-button" id="trackSearchBtn">Track complaint →</button></div></div>
+        <div id="trackingResult" class="tracking-result empty-state"><div class="empty-icon">⌁</div><h3>Your updates, all in one place</h3><p>Enter your complaint ID above to see its current status and timeline.</p></div>
+      </section>
+
+      <section class="page" id="view-officer">
+        <div class="page-title-row"><div><div class="eyebrow">DEPARTMENT WORKSPACE</div><h1>Officer workspace</h1><p class="subheading">Review assigned incidents, update progress and keep citizens informed.</p></div><span class="role-pill">● Water Supply Department</span></div>
+        <div class="officer-summary"><div><span>Assigned to your department</span><strong>18</strong></div><div><span>Due within 24 hours</span><strong class="amber-text">05</strong></div><div><span>Resolved this week</span><strong class="green-text">32</strong></div></div>
+        <section class="panel"><div class="panel-header"><div><h3>Assigned incidents</h3><p>Select an incident to record an official update</p></div><span class="activity-live"><i></i> Queue synced</span></div><div class="table-wrap"><table><thead><tr><th>INCIDENT</th><th>AREA</th><th>REPORTS</th><th>PRIORITY</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="officerRows"></tbody></table></div></section>
+      </section>
+
+      <section class="page" id="view-analytics">
+        <div class="page-title-row"><div><div class="eyebrow">AREA INTELLIGENCE</div><h1>Area insights</h1><p class="subheading">Identify recurring civic issues and focus resources where they are needed most.</p></div><button class="outline-button" id="downloadReport">↓ Download weekly report</button></div>
+        <div class="insight-cards"><div class="insight-card"><span class="insight-symbol orange">⌖</span><small>TOP RECURRING AREA</small><strong>Ward 12 · Market Road</strong><p>Water supply reports are 28% higher this week.</p></div><div class="insight-card"><span class="insight-symbol purple">✦</span><small>AI GROUPING IMPACT</small><strong>3.4× faster review</strong><p>Similar reports are reviewed as one master incident.</p></div><div class="insight-card"><span class="insight-symbol green">✓</span><small>RESOLUTION TREND</small><strong>+8.4% this month</strong><p>More incidents resolved within the target SLA.</p></div></div>
+        <div class="analytics-grid"><section class="panel"><div class="panel-header"><div><h3>Recurring issues by area</h3><p>Illustrative demo data · aggregated locations only</p></div></div><div class="area-list" id="areaList"></div></section><section class="panel"><div class="panel-header"><div><h3>Issue mix</h3><p>Share of incoming complaints</p></div></div><div class="donut-wrap"><div class="donut"><div><strong>1,284</strong><small>Reports</small></div></div><div class="donut-legend"><span><i class="blue-dot dot"></i> Water supply <b>34%</b></span><span><i class="green-dot dot"></i> Sanitation <b>26%</b></span><span><i class="amber-dot dot"></i> Roads <b>18%</b></span><span><i class="violet-dot dot"></i> Other <b>22%</b></span></div></div></section></div>
+      </section>
+
+      <footer class="footer"><span>© 2026 Janaseva · Citizen Grievance Intelligence</span><span><i></i> Demo environment · Data is illustrative</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="complaintModal">
+    <div class="modal">
+      <div class="modal-head"><div><div class="eyebrow">CITIZEN SUBMISSION</div><h2>Register a complaint</h2><p>Tell us what is happening. Janaseva will find the right route.</p></div><button class="close-button" id="closeModal">×</button></div>
+      <form id="complaintForm">
+        <label>Complaint description <span>*</span><textarea id="complaintText" required rows="4" placeholder="Example: There has been no water supply in our street for three days... / మా వీధిలో మూడు రోజులుగా నీళ్లు రావడం లేదు..."></textarea></label>
+        <div class="form-grid"><label>Area / Ward <span>*</span><input id="complaintArea" required placeholder="e.g. Ward 12, Market Road" /></label><label>Language<select id="complaintLang"><option>English</option><option>Telugu</option><option>Telugu-English</option></select></label></div>
+        <div class="form-grid"><label>Contact name (private)<input id="citizenName" placeholder="Your name" /></label><label>Mobile (private)<input id="citizenMobile" placeholder="Optional contact number" /></label></div>
+        <div class="privacy-note">♢ Your personal details are private and will not appear on public dashboards.</div>
+        <div class="ai-preview" id="aiPreview"><span class="ai-preview-icon">✦</span><div><strong>AI routing preview</strong><p>Enter a complaint to see a suggested department and priority.</p></div></div>
+        <div class="modal-actions"><button type="button" class="outline-button" id="cancelModal">Cancel</button><button type="submit" class="primary-button">Submit complaint <span>→</span></button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><span>✓</span><div><strong id="toastTitle">Done</strong><small id="toastMessage">Your action was successful.</small></div></div>
+  <div class="notification-pop" id="notificationPop"><strong>Recent notifications</strong><p>● Master incident INC-024 updated by Water Supply Department.</p><p>● 6 new citizen reports were grouped into INC-024.</p><button class="text-button" id="closeNotifications">Dismiss</button></div>
+  <script src="app.js"></script>
+</body>
+</html>

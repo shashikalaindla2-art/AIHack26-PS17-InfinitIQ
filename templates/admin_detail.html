@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block body %}<a href="/admin" class="small">&larr; All complaints</a><h2 class="page-title mt-2"><i class="bi bi-file-text"></i> {{c.id}}</h2>
+<div class="row g-3"><div class="col-lg-7"><div class="card p-4"><h5>{{c.title}}</h5><p>{{c.description}}</p>
+<p class="small text-muted mb-1">Citizen: {{c.name or 'Anonymous'}} {{c.mobile}} · Area: {{c.area}}, {{c.district}} · Category: {{c.category}} · Submitted {{c.created}}</p>
+<p class="small text-muted mb-1">AI Dept: {{c.ai_dept}} / {{c.sub}} · Risk: <b>{{c.priority}} ({{c.score}}/100)</b> · Master incident {{c.master_id}} · SLA {{c.sla_due}}</p>
+<div class="alert alert-info small py-2"><b>AI Risk Explanation:</b> {{c.why}}</div>
+{% if c.photo %}<img src="/uploads/{{c.photo}}" class="img-fluid rounded mt-2" style="max-height:300px" alt="evidence">{% endif %}
+<h6 class="mt-3">Internal remarks &amp; audit trail</h6><pre class="small">{{c.remarks or 'None'}}</pre><h6>History</h6><ul class="list-group">{% for x in h %}<li class="list-group-item small">{{x.ts}} · <b>{{x.status}}</b> · {{x.note}}{% if not x.public %} (internal){% endif %}</li>{% endfor %}</ul></div></div>
+<div class="col-lg-5"><div class="card p-4"><h5>Review &amp; Update Complaint</h5><form method="post" action="/admin/update/{{c.id}}">
+<label class="form-label">Status</label><select name="status" class="form-select mb-2">{% for s in statuses %}<option {{'selected' if s==c.status}}>{{s}}</option>{% endfor %}</select>
+<label class="form-label">Assign department</label><select name="dept" class="form-select mb-2">{% for d in depts %}<option {{'selected' if d==c.dept}}>{{d}}</option>{% endfor %}</select>
+<label class="form-label">Assigned officer</label><input name="officer" class="form-control mb-2" value="{{c.officer or ''}}" placeholder="Officer name / ward team">
+<label class="form-label">Risk Priority Level</label><select name="priority" class="form-select mb-2">{% for p in pris %}<option value="{{p}}" {{'selected' if p==c.priority}}>{{p}}</option>{% endfor %}</select>
+<label class="form-label">Reason for priority override (recorded in audit log)</label><input name="override_reason" class="form-control mb-2" placeholder="Required if overriding AI risk level">
+<label class="form-label">New field info (triggers AI risk recalculation)</label><input name="new_info" class="form-control mb-2" placeholder="Optional field inspection update">
+<label class="form-label">Internal remark (private)</label><input name="remark" class="form-control mb-2">
+<label class="form-label">Update visible to citizen</label><input name="public_note" class="form-control mb-2">
+<label class="form-label">Resolution proof / details</label><textarea name="resolution" class="form-control mb-3" rows="3">{{c.resolution or ''}}</textarea><button class="btn btn-teal w-100">Save and notify citizen</button></form></div></div></div>{% endblock %}
