@@ -7,6 +7,15 @@ PII_PATTERNS = [
 ]
 
 CODEMIX_MAP = {
+    "nunchi": "for days",
+    "nundi": "for days",
+    "velagatledu": "streetlight fault not working",
+    "velagadam": "streetlight",
+    "meeda": "on",
+    "pedda": "large",
+    "guntalu": "potholes road",
+    "pothole": "road pothole",
+    "potholes": "road pothole",
     "neellu": "water supply",
     "neeru": "water supply",
     "nillu": "water supply",

@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from src.ai_module import (
+    build_stepwise_tracking_stages,
     answer_chatbot_doubt,
     build_bilingual_acknowledgement,
     compute_flood_risk_score,
@@ -37,6 +38,7 @@ from src.ai_module import (
     generate_ai_response,
 )
 from src.engine import GrievanceRouter
+from src.kaggle_loader import load_civic_dataset
 from src.generate_data import WARDS
 from src.preprocess import mask_pii, normalize_text
 
@@ -70,8 +72,15 @@ app.wsgi_app = VercelPathFixMiddleware(app.wsgi_app)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 WRITABLE_ROOT = Path("/tmp") if os.environ.get("VERCEL") else ROOT
-DB = WRITABLE_ROOT / "janaseva.db"
-SLA_H = {"CRITICAL": 24, "HIGH": 48, "MEDIUM": 120, "LOW": 168}
+DB_ENV = (os.environ.get("DATABASE_URL") or "").strip()
+if DB_ENV.startswith("sqlite:///"):
+    DB = Path(DB_ENV.replace("sqlite:///", "", 1))
+elif DB_ENV.endswith(".db") or DB_ENV.endswith(".sqlite") or DB_ENV.endswith(".sqlite3"):
+    DB = Path(DB_ENV)
+else:
+    DB = WRITABLE_ROOT / "janaseva.db"
+DB.parent.mkdir(parents=True, exist_ok=True)
+SLA_H = {"CRITICAL": 6, "HIGH": 12, "MEDIUM": 24, "LOW": 48}
 PRIORITY_ORDER_SQL = "CASE priority WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END"
 STATUSES = ["Submitted", "Under Review", "Acknowledged", "Assigned", "In Progress", "Resolved", "Closed"]
 DEPTS = [
@@ -82,6 +91,7 @@ DEPTS = [
     "Public Health",
     "Police and Public Safety",
     "Education",
+    "Agriculture & Rural Support",
     "Municipal Administration",
     "Other / Unclassified",
 ]
@@ -96,7 +106,11 @@ def load_or_train_router():
             r = GrievanceRouter.load(str(model_file))
             # Smoke-test prediction to catch cross-version scikit-learn unpickle errors
             r.predict("water pipe leak test", "Ward 1 - Kallur")
-            return r
+            low_t = (text or "").lower()
+        if any(k in low_t for k in ("streetlight", "street light", "velagatledu", "వీధి దీప")):
+            r["department"] = "Electricity"
+            r["sub_category"] = "Streetlight Fault"
+        return r
     except Exception:
         pass
     import pandas as pd
@@ -113,10 +127,20 @@ router = load_or_train_router()
 (WRITABLE_ROOT / "reports").mkdir(exist_ok=True)
 
 
+def connect_db():
+    conn = sqlite3.connect(DB, timeout=30.0, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=30000")
+    except Exception:
+        pass
+    return conn
+
+
 def db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB)
-        g.db.row_factory = sqlite3.Row
+        g.db = connect_db()
     return g.db
 
 
@@ -136,7 +160,7 @@ def log(cid, status, note, public=1):
 
 
 def init_db():
-    c = sqlite3.connect(DB)
+    c = connect_db()
     c.executescript("""
         CREATE TABLE IF NOT EXISTS complaints(
             id TEXT PRIMARY KEY, created TEXT, name TEXT, mobile TEXT, district TEXT, area TEXT,
@@ -168,6 +192,7 @@ def init_db():
         ("officer", "TEXT DEFAULT ''"),
         ("priority_override_reason", "TEXT DEFAULT ''"),
         ("escalated", "INT DEFAULT 0"),
+        ("fake_flag", "INT DEFAULT 0"),
     ):
         if col not in cols:
             c.execute(f"ALTER TABLE complaints ADD COLUMN {col} {t}")
@@ -179,7 +204,7 @@ def init_db():
             (
                 "Pre-Monsoon Drain & Ward Inspection Notice",
                 "Municipal and sanitation teams are inspecting key wards ahead of seasonal rainfall. Report waterlogging or broken drains with location details.",
-                "All Wards (Simulated)",
+                "All Wards",
                 now(),
             ),
         )
@@ -194,7 +219,7 @@ def seed_demo():
     import random
     import pandas as pd
 
-    c = sqlite3.connect(DB)
+    c = connect_db()
     if c.execute("SELECT COUNT(*) FROM complaints").fetchone()[0]:
         c.close()
         return
@@ -206,7 +231,8 @@ def seed_demo():
     ]
     csv_path = next((p for p in csv_candidates if p.exists()), None)
     if csv_path:
-        df = pd.read_csv(csv_path).head(40)
+        df, _ = load_civic_dataset(str(csv_path))
+        df = df.head(40)
     else:
         from src.generate_data import generate_dataset
         df = generate_dataset(n_samples=60, out_path=None).head(40)
@@ -247,6 +273,21 @@ seed_demo()
 
 def dlist():
     return [r[0] for r in db().execute("SELECT name FROM departments WHERE active=1 ORDER BY name")]
+
+
+
+def check_repeat_mobile_flag(mobile: str) -> tuple[int, str]:
+    m = (mobile or "").strip()
+    if len(m) < 8:
+        return 0, ""
+    cutoff = (datetime.now() - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    cnt = db().execute(
+        "SELECT COUNT(*) FROM complaints WHERE mobile=? AND created >= ?",
+        (m, cutoff),
+    ).fetchone()[0]
+    if cnt >= 2:
+        return 1, f"Auto-flagged: {cnt + 1} submissions from same contact within 24h (verify authenticity)."
+    return 0, ""
 
 
 def next_complaint_id():
@@ -411,6 +452,20 @@ def serve_lang_js():
     resp.headers["Cache-Control"] = "no-cache, must-revalidate"
     return resp
 
+@app.get("/api/sla-summary")
+def api_sla_summary():
+    q = lambda w: db().execute(f"SELECT COUNT(*) FROM complaints WHERE {w}").fetchone()[0]
+    return jsonify(
+        total=q("1"),
+        pending=q("status NOT IN ('Resolved','Closed')"),
+        in_progress=q("status='In Progress'"),
+        resolved=q("status IN ('Resolved','Closed')"),
+        critical_open=q("priority='CRITICAL' AND status NOT IN ('Resolved','Closed')"),
+        overdue=q(overdue_sql()),
+        repeat_flagged=q("fake_flag=1"),
+    )
+
+
 @app.route("/")
 def home():
     if db().execute("SELECT COUNT(*) FROM complaints").fetchone()[0] == 0:
@@ -448,7 +503,11 @@ def api_predict():
 @app.post("/api/chat")
 def api_chat():
     d = request.get_json(force=True) or {}
-    res = answer_chatbot_doubt(d.get("message", ""), d.get("lang", "en"))
+    res = answer_chatbot_doubt(
+        d.get("message", ""),
+        d.get("lang", "en"),
+        audio_enabled=bool(d.get("audio", False)),
+    )
     return jsonify(res)
 
 
@@ -465,8 +524,7 @@ def submit():
         return redirect(url_for("submit"))
 
     lang_check = detect_inappropriate_language(f"{title} {desc}")
-    if lang_check["flagged"] and f.get("confirm_respectful") != "yes":
-        flash(f"{lang_check['warning_en']} | {lang_check['warning_te']}", "warning")
+    if lang_check["flagged"]:
         return render_template(
             "submit.html",
             areas=list(AREAS),
@@ -496,7 +554,8 @@ def submit():
             (master, cid, round(d[2], 3), now()),
         )
 
-    is_emerg = f.get("emergency_flag") == "1"
+    danger_words = ("live wire", "electric wire", "sparking", "shock", "fire", "gas leak", "manhole", "open manhole", "flood", "drowning", "accident", "bleeding", "unconscious", "collapse", "dengue", "contaminated", "కరెంట్ తీగ", "షాక్", "మంటలు", "ప్రమాదం")
+    is_emerg = (f.get("emergency_flag") == "1") or any(w in f"{title} {desc}".lower() for w in danger_words)
     risk = evaluate_risk_and_priority(
         title=title,
         description=desc,
@@ -517,18 +576,21 @@ def submit():
     ack = build_bilingual_acknowledgement(cid, dept, pri, due)
     ai_resp = generate_ai_response(title, desc, dept, pri, "Submitted", cid)
     escalated_flag = 1 if pri == "CRITICAL" else 0
+    fake_flag, fake_note = check_repeat_mobile_flag(f.get("mobile", ""))
+    if fake_note:
+        why = f"{why} | {fake_note}"
 
     db().execute(
         """INSERT INTO complaints(
             id,created,name,mobile,district,area,title,description,category,ai_dept,dept,sub,
             priority,score,why,sla_due,status,master_id,lang,photo,phrases,remarks,
-            user_id,ai_reply_en,ai_reply_te,emergency_flag,officer,escalated
-        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'',?,?,?,?,?,?)""",
+            user_id,ai_reply_en,ai_reply_te,emergency_flag,officer,escalated,fake_flag
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'',?,?,?,?,?,?,?)""",
         (
             cid, now(), f.get("name", ""), f.get("mobile", ""), f.get("district", "Kurnool"), area, title, desc,
             f.get("category", "Complaint"), r["department"], dept, r["sub_category"], pri, score, why, due,
             "Submitted", master, f.get("lang", "en"), photo, ", ".join(r["key_phrases"]), session.get("uid"),
-            ack["en"], ack["te"], 1 if is_emerg else 0, assigned_officer, escalated_flag,
+            ack["en"], ack["te"], 1 if is_emerg else 0, assigned_officer, escalated_flag, fake_flag,
         ),
     )
     log_msg = f"Complaint registered ({pri} risk, score {score}/100) and routed to {dept} ({assigned_officer})."
@@ -617,6 +679,21 @@ def track():
         cid_post = request.form.get("cid", "").strip().upper()
         rating = request.form.get("rating", type=int)
         comment = request.form.get("feedback", "").strip()
+        action_type = (request.form.get("action") or "feedback").strip()
+        if cid_post and action_type == "reopen":
+            row_c = db().execute("SELECT * FROM complaints WHERE id=?", (cid_post,)).fetchone()
+            if row_c:
+                reopen_reason = mask_pii(comment) or "Citizen reported issue is still unresolved."
+                new_due = (datetime.now() + timedelta(hours=SLA_H.get(row_c["priority"], 48))).strftime("%Y-%m-%d %H:%M:%S")
+                db().execute(
+                    "UPDATE complaints SET status='In Progress', sla_due=?, escalated=1 WHERE id=?",
+                    (new_due, cid_post),
+                )
+                log(cid_post, "In Progress", f"Reopened by citizen follow-up: {reopen_reason} (New SLA: {new_due}).", 1)
+                notify(cid_post, f"{cid_post}: Reopened by citizen for follow-up — {reopen_reason}")
+                db().commit()
+                flash("Complaint reopened and moved back to In Progress with an updated SLA deadline.", "warning")
+            return redirect(url_for("track", id=cid_post))
         if cid_post and rating and 1 <= rating <= 5:
             safe_fb = mask_pii(comment)
             db().execute("UPDATE complaints SET rating=?, feedback=? WHERE id=?", (rating, safe_fb, cid_post))
@@ -635,10 +712,17 @@ def track():
             master_row = db().execute("SELECT * FROM complaints WHERE id=?", (c["master_id"],)).fetchone()
             affected_count = db().execute("SELECT COUNT(*) n FROM complaints WHERE master_id=?", (c["master_id"],)).fetchone()["n"]
     od = bool(c and c["status"] not in ("Resolved", "Closed") and c["sla_due"] < now())
+    steps = (
+        build_stepwise_tracking_stages(
+            c["status"], c["dept"], c["officer"] or "Duty Nodal Officer", c["sla_due"], c["master_id"], affected_count
+        )
+        if c
+        else []
+    )
     return render_template(
         "track.html",
         c=c, h=h, cid=cid, master=affected_count, master_row=master_row,
-        overdue=od, desc=mask_pii(c["description"]) if c else "", statuses=STATUSES,
+        overdue=od, desc=mask_pii(c["description"]) if c else "", statuses=STATUSES, steps=steps,
     )
 
 
@@ -812,6 +896,12 @@ def logout():
     return redirect(url_for("home"))
 
 
+@app.route("/admin/complaints", methods=["GET", "POST"])
+@admin_only
+def admin_complaints():
+    return admin()
+
+
 @app.route("/admin", methods=["GET", "POST"])
 @admin_only
 def admin():
@@ -835,16 +925,19 @@ def admin():
     db().commit()
 
     w, a = [], []
-    for k in ("status", "dept", "priority", "area"):
-        if request.args.get(k):
+    for k in ("status", "dept", "priority", "area", "category"):
+        val = (request.args.get(k) or "").strip()
+        if val:
             w.append(f"{k}=?")
-            a.append(request.args[k])
-    if request.args.get("date"):
+            a.append(val)
+    if (request.args.get("date") or "").strip():
         w.append("date(created)=?")
-        a.append(request.args["date"])
-    if request.args.get("q"):
-        w.append("id LIKE ?")
-        a.append("%" + request.args["q"].upper() + "%")
+        a.append(request.args["date"].strip())
+    if (request.args.get("q") or "").strip():
+        q_val = request.args["q"].strip().upper()
+        w.append("(UPPER(id) LIKE ? OR UPPER(title) LIKE ? OR UPPER(description) LIKE ? OR UPPER(name) LIKE ?)")
+        like_q = "%" + q_val + "%"
+        a.extend([like_q, like_q, like_q, like_q])
 
     rows = db().execute(
         f"""SELECT *, ({overdue_sql()}) AS late
@@ -864,10 +957,14 @@ def admin():
     ).fetchall()
     dups = db().execute("SELECT * FROM duplicate_links ORDER BY id DESC LIMIT 20").fetchall()
     anns = db().execute("SELECT * FROM announcements ORDER BY id DESC LIMIT 10").fetchall()
+    ev_rows = db().execute("SELECT cid, COUNT(*) cnt FROM evidence_files GROUP BY cid").fetchall()
+    ev_counts = {r["cid"]: r["cnt"] for r in ev_rows}
+    categories = ["Complaint", "Safety hazard", "Request", "Suggestion"]
     return render_template(
         "admin.html",
         rows=rows, statuses=STATUSES, depts=dlist(), sm=sm,
         critical_alerts=critical_alerts, dups=dups, anns=anns, areas=list(AREAS),
+        ev_counts=ev_counts, categories=categories,
     )
 
 
@@ -1025,6 +1122,9 @@ def update(cid):
     note = f.get("public_note") or f"Status updated to {st}."
     if officer:
         note += f" Assigned officer: {officer}."
+    if f.get("mark_fake") == "1":
+        st = "Closed"
+        note = f"Marked as invalid/fake report and closed. {note}"
     if res and st in ("Resolved", "Closed"):
         note += f" Resolution: {res}"
     log(cid, st, note, 1)

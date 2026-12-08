@@ -1,14 +1,48 @@
 {% extends "base.html" %}{% block body %}
 {% set icons={'Water Supply':'droplet-half','Electricity':'lightning-charge','Roads & Infrastructure':'cone-striped','Sanitation & Waste':'recycle','Public Health':'heart-pulse','Other / Unclassified':'question-circle'} %}
 <section class="hero mb-5"><div class="row align-items-center g-4"><div class="col-lg-7">
-<img class="hero-logo mb-3 d-block" src="/logo.png" onerror="this.onerror=null;this.src='/static/logo.png'" alt="JanaSeva"><span class="eyebrow"><i class="bi bi-stars"></i> AI-powered public services</span>
-<h1>Your Voice.<br>Our Priority.</h1><p class="lead my-3">Smarter Public Services. Report civic issues in English or Telugu, and AI routes, prioritises and tracks them until they are solved.</p>
+<img class="hero-logo mb-3 d-block" src="/logo.png" onerror="this.onerror=null;this.src='/static/logo.png'" alt="JanaSeva"><h1>Your Voice.<br>Our Priority.</h1><p class="lead my-3">Smarter Public Services. Report civic issues in English or Telugu, and AI routes, prioritises and tracks them until they are solved.</p>
 <a class="btn btn-light m-1 ms-0" href="/submit"><i class="bi bi-megaphone"></i> Submit a Grievance</a><a class="btn btn-outline-light m-1" href="/track"><i class="bi bi-search"></i> Track Your Complaint</a></div>
 <div class="col-lg-5"><div class="glass"><div class="d-flex justify-content-between mb-2"><b><i class="bi bi-cpu"></i> AI Routing</b><span class="badge bg-light text-dark">live</span></div>
 <p class="small mb-2">“Live wire hanging near school gate…”</p><div class="small mb-1">Urgency 92/100 · CRITICAL</div><div class="bar mb-3"><i></i></div>
 <div class="d-flex gap-2 flex-wrap small"><span class="badge bg-light text-dark">Electricity</span><span class="badge bg-light text-dark">SLA 24h</span><span class="badge bg-light text-dark">Telugu + English</span></div></div></div></div></section>
+
+<section class="card p-3 mb-4 reveal">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <div class="fw-bold small" style="color:var(--teal)"><i class="bi bi-upc-scan"></i> Instant Complaint ID &amp; Live Tracking</div>
+      <div class="small text-muted">Sample IDs: <b>JANASEVA-2026-0001</b> to <b>JANASEVA-2026-0040</b> · Emergency &amp; dangerous issues get top priority.</div>
+    </div>
+    <div class="col-md-7">
+      <form action="/track" method="get" class="d-flex gap-2">
+        <input class="form-control" name="id" placeholder="Enter Complaint / Track ID (e.g., JANASEVA-2026-0001)">
+        <button class="btn btn-teal text-nowrap"><i class="bi bi-search"></i> Track Now</button>
+      </form>
+    </div>
+  </div>
+</section>
 <section class="row g-3 text-center mb-5 reveal">{% set si={'Total':'collection','Pending':'hourglass-split','Resolved':'check-circle','Critical':'exclamation-triangle','Overdue':'alarm'} %}
-{% for k,v in stats.items() %}<div class="col-6 col-md"><div class="card stat p-3 hover-lift"><i class="bi bi-{{si[k]}}"></i><div class="num" data-count="{{v}}">0</div><small>{{k}}</small></div></div>{% endfor %}</section>
+{% for k,v in stats.items() %}<div class="col-6 col-md"><div class="card stat p-3 hover-lift"><i class="bi bi-{{si[k]}}"></i><div class="num" data-count="{{v}}">0</div><small>{{k}}</small></div></div>{% endfor %}<p class="small text-muted text-center mt-2 mb-0">Note: Critical and Overdue counts can overlap when an urgent grievance passes its SLA window.</p>
+</section>
+<section class="overview-strip mb-5 reveal">
+  <div class="row align-items-center g-3">
+    <div class="col-md-8">
+      <div class="small fw-bold text-uppercase" style="color:var(--teal);letter-spacing:.08em">Platform Overview · Team InfinitIQ</div>
+      <h4 class="mb-1 mt-1">End-to-End Civic Grievance Intelligence</h4>
+      <p class="text-muted small mb-0">Bilingual (English &amp; Telugu) grievance intake, AI department &amp; urgency scoring, Master Incident grouping, step-by-step tracking, FloodGuard AI hotspot mapping, and a centralized Admin command view.</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+      <a class="btn btn-teal btn-sm" href="/dashboard"><i class="bi bi-speedometer2"></i> View Dashboard</a>
+      <a class="btn btn-outline-primary btn-sm" href="/map"><i class="bi bi-geo-alt"></i> Flood Map</a>
+    </div>
+  </div>
+  <div class="overview-grid">
+    <div class="overview-pill-card"><b>Bilingual &amp; Tanglish Intake</b><span>English, Telugu, and mixed Telugu-English complaints with voice input &amp; respectful language guardrails.</span></div>
+    <div class="overview-pill-card"><b>AI Routing &amp; Priority</b><span>Classifies department &amp; urgency with clear explanations and SLA deadlines.</span></div>
+    <div class="overview-pill-card"><b>Master Incident &amp; Tracking</b><span>Groups area duplicates into Master Incidents while preserving individual IDs and 5-stage tracking.</span></div>
+    <div class="overview-pill-card"><b>FloodGuard &amp; Admin Command</b><span>Interactive hotspot map with rainfall/drainage sliders and centralized admin controls.</span></div>
+  </div>
+</section>
 <section class="mb-5 reveal"><h2 class="mb-4">How it works</h2><div class="row g-3">
 {% for n,i,t,d in [('STEP 1','mic','Describe the issue','Type or speak in English, Telugu or mixed text, and attach a photo.'),('STEP 2','cpu','AI does the routing','Department, urgency score and duplicate grouping in seconds.'),('STEP 3','geo-alt','Track to resolution','Follow status and the SLA deadline with your complaint ID.')] %}
 <div class="col-md-4"><div class="card p-4 h-100 hover-lift"><div class="icon-box"><i class="bi bi-{{i}}"></i></div><div class="step-n">{{n}}</div><h5>{{t}}</h5><p class="text-muted mb-0">{{d}}</p></div></div>{% endfor %}</div></section>

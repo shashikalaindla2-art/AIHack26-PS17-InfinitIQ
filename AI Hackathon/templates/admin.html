@@ -9,22 +9,34 @@
 <div class="row g-3 my-2 text-center">{% for k,v in sm.items() %}<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{v}}</div><small>{{k}}</small></div></div>{% endfor %}</div>
 
 <form class="row g-2 mb-3">
-  <div class="col-md-2"><input class="form-control" name="q" placeholder="Complaint ID" value="{{request.args.q or ''}}"></div>
-  <div class="col-md-2"><select class="form-select" name="priority"><option value="">All Risk Levels</option><option value="CRITICAL" {{'selected' if request.args.priority=='CRITICAL'}}>CRITICAL</option><option value="HIGH" {{'selected' if request.args.priority=='HIGH'}}>HIGH</option><option value="MEDIUM" {{'selected' if request.args.priority=='MEDIUM'}}>MEDIUM</option><option value="LOW" {{'selected' if request.args.priority=='LOW'}}>LOW</option></select></div>
+  <div class="col-md-2"><input class="form-control" name="q" placeholder="Search ID / text / citizen" value="{{request.args.q or ''}}"></div>
+  <div class="col-md-2"><select class="form-select" name="category"><option value="">All Categories</option>{% for cat in categories %}<option value="{{cat}}" {{'selected' if request.args.category==cat}}>{{cat}}</option>{% endfor %}</select></div>
   <div class="col-md-2"><select class="form-select" name="dept"><option value="">All Departments</option>{% for d in depts %}<option {{'selected' if request.args.dept==d}}>{{d}}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><select class="form-select" name="area"><option value="">All Areas</option>{% for a in areas %}<option {{'selected' if request.args.area==a}}>{{a}}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><select class="form-select" name="status"><option value="">All Statuses</option>{% for s in statuses %}<option {{'selected' if request.args.status==s}}>{{s}}</option>{% endfor %}</select></div>
-  <div class="col-md-2 d-flex gap-1"><input type="date" class="form-control" name="date" value="{{request.args.date or ''}}"><button class="btn btn-teal">Go</button></div>
+  <div class="col-md-2"><select class="form-select" name="area"><option value="">All Locations</option>{% for a in areas %}<option {{'selected' if request.args.area==a}}>{{a}}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><select class="form-select" name="priority"><option value="">Priority</option><option value="CRITICAL" {{'selected' if request.args.priority=='CRITICAL'}}>CRITICAL</option><option value="HIGH" {{'selected' if request.args.priority=='HIGH'}}>HIGH</option><option value="MEDIUM" {{'selected' if request.args.priority=='MEDIUM'}}>MEDIUM</option><option value="LOW" {{'selected' if request.args.priority=='LOW'}}>LOW</option></select></div>
+  <div class="col-md-1"><select class="form-select" name="status"><option value="">Status</option>{% for s in statuses %}<option {{'selected' if request.args.status==s}}>{{s}}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-flex gap-1"><input type="date" class="form-control" name="date" value="{{request.args.date or ''}}"><button class="btn btn-teal">Filter</button><a class="btn btn-outline-secondary btn-sm d-flex align-items-center" href="/admin">Reset</a></div>
 </form>
 
-<p class="small text-muted mb-2">Sorted automatically in descending risk priority order: <b>CRITICAL &rarr; HIGH &rarr; MEDIUM &rarr; LOW</b>.</p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted mb-2">
+  <span>Showing <b>{{rows|length}}</b> centralized complaint record(s) · Sorted by priority: <b>CRITICAL &rarr; HIGH &rarr; MEDIUM &rarr; LOW</b>.</span>
+  <span>All records preserved in central database with full audit history.</span>
+</div>
 {% for r in rows %}<a href="/admin/c/{{r.id}}" class="card p-3 mb-2 hover-lift text-decoration-none text-reset {{ 'border-danger border-2' if r.priority=='CRITICAL' else '' }}">
   <div class="d-flex justify-content-between flex-wrap gap-2">
     <b>{% if r.priority=='CRITICAL' %}<i class="bi bi-exclamation-triangle-fill text-danger"></i> {% endif %}{{r.id}} · {{r.title or r.sub}}</b>
-    <span><span class="badge bg-{{'danger' if r.priority=='CRITICAL' else 'warning text-dark' if r.priority=='HIGH' else 'info text-dark' if r.priority=='MEDIUM' else 'secondary'}}">{{r.priority}} ({{r.score}}/100)</span> <span class="badge bg-dark">{{r.status}}</span>{% if r.late %} <span class="badge bg-danger">SLA OVERDUE</span>{% endif %}</span>
+    <span><span class="badge bg-{{'danger' if r.priority=='CRITICAL' else 'warning text-dark' if r.priority=='HIGH' else 'info text-dark' if r.priority=='MEDIUM' else 'secondary'}}">{{r.priority}} ({{r.score}}/100)</span> <span class="badge bg-dark">{{r.status}}</span>{% if r.late %} <span class="badge bg-danger">SLA OVERDUE</span>{% endif %}{% if r.fake_flag %} <span class="badge bg-warning text-dark">REPEAT FLAG</span>{% endif %}</span>
   </div>
-  <div class="small text-muted mt-1">{{r.dept}} · {{r.area}} · {{r.created}}{% if r.officer %} · Officer: {{r.officer}}{% endif %}</div>
-  <div class="small text-muted">{{r.why}}</div>
+  <div class="small text-muted mt-1">
+    <b>Category:</b> {{r.category}} · <b>Department:</b> {{r.dept}} · <b>Location:</b> {{r.area}}, {{r.district}} · <b>Submitted:</b> {{r.created}}
+  </div>
+  <div class="small text-muted">
+    <b>Citizen:</b> {{r.name or 'Anonymous'}}{% if r.mobile %} ({{r.mobile}}){% endif %}
+    {% if r.officer %} · <b>Officer:</b> {{r.officer}}{% endif %}
+    {% if r.photo or ev_counts.get(r.id) %} · <span class="text-teal fw-semibold"><i class="bi bi-paperclip"></i> Evidence Attached ({{ev_counts.get(r.id) or 1}})</span>{% endif %}
+  </div>
+  <div class="small mt-1">{{r.description[:180]}}{% if r.description|length > 180 %}...{% endif %}</div>
+  <div class="small text-muted mt-1">{{r.why}}</div>
 </a>{% else %}<p class="text-muted">No complaints match.</p>{% endfor %}
 
 <div class="row g-3 mt-3">

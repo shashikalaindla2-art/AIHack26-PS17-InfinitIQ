@@ -4,3 +4,5 @@ pandas==2.2.3
 numpy==1.26.4
 reportlab==4.2.5
 waitress==3.0.2
+kagglehub[pandas-datasets]
+python-dotenv==1.0.1

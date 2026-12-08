@@ -14,4 +14,4 @@
 <label class="form-label">New field info (triggers AI risk recalculation)</label><input name="new_info" class="form-control mb-2" placeholder="Optional field inspection update">
 <label class="form-label">Internal remark (private)</label><input name="remark" class="form-control mb-2">
 <label class="form-label">Update visible to citizen</label><input name="public_note" class="form-control mb-2">
-<label class="form-label">Resolution proof / details</label><textarea name="resolution" class="form-control mb-3" rows="3">{{c.resolution or ''}}</textarea><button class="btn btn-teal w-100">Save and notify citizen</button></form></div></div></div>{% endblock %}
+<label class="form-label">Resolution proof / details</label><textarea name="resolution" class="form-control mb-3" rows="3">{{c.resolution or ''}}</textarea><div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="mark_fake" value="1" id="mFake"><label class="form-check-label small text-danger fw-semibold" for="mFake">Flag &amp; close as unverified/fake report</label></div><button class="btn btn-teal w-100">Save and notify citizen</button></form></div></div></div>{% endblock %}

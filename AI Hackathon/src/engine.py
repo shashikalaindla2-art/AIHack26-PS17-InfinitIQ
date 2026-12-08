@@ -5,6 +5,7 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics.pairwise import cosine_similarity
+from src.kaggle_loader import load_civic_dataset
 from src.preprocess import mask_pii, normalize_text
 
 DEPT_TRANSLATIONS = {
