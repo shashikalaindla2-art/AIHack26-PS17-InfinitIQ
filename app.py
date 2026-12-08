@@ -46,27 +46,6 @@ for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines() if (ROOT / 
         os.environ.setdefault(k.strip(), v.strip())
 
 app = Flask(__name__)
-
-class VercelPathFixMiddleware:
-    """Ensure Vercel rewrites to /api/index.py or /app.py preserve the original Flask route path."""
-    def __init__(self, wsgi_app):
-        self.wsgi_app = wsgi_app
-
-    def __call__(self, environ, start_response):
-        path = environ.get("PATH_INFO", "")
-        if path in ("/api/index", "/api/index.py", "/app", "/app.py", "/index", "/index.py"):
-            orig = (
-                environ.get("HTTP_X_INVOKE_PATH")
-                or environ.get("HTTP_X_MATCHED_PATH")
-                or environ.get("RAW_URI", "").split("?")[0]
-                or "/"
-            )
-            if orig in ("", "/api/index", "/api/index.py", "/app", "/app.py", "/index", "/index.py"):
-                orig = "/"
-            environ["PATH_INFO"] = orig
-        return self.wsgi_app(environ, start_response)
-
-app.wsgi_app = VercelPathFixMiddleware(app.wsgi_app)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(24)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 WRITABLE_ROOT = Path("/tmp") if os.environ.get("VERCEL") else ROOT

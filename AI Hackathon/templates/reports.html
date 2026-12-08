@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block body %}<h2 class="page-title"><i class="bi bi-graph-up-arrow"></i> Weekly Reports</h2><p class="small text-muted">Computed live from the database. Data and resolution estimates in this demo are simulated.</p>
+<div class="row g-2 mb-3 text-center">
+<div class="col-6 col-md-2"><div class="card p-2"><b>{{summary.total}}</b><small>Total</small></div></div>
+<div class="col-6 col-md-2"><div class="card p-2"><b>{{summary.resolved}}</b><small>Resolved</small></div></div>
+<div class="col-6 col-md-2"><div class="card p-2"><b>{{summary.pending}}</b><small>Pending</small></div></div>
+<div class="col-6 col-md-2"><div class="card p-2"><b>{{summary.overdue}}</b><small>Overdue</small></div></div>
+<div class="col-6 col-md-2"><div class="card p-2"><b>{{summary.critical}}</b><small>Critical</small></div></div>
+<div class="col-6 col-md-2"><div class="card p-2"><b>{{summary.avg_rating}}/5</b><small>Rating</small></div></div>
+</div>
+<a class="btn btn-teal mb-3" href="/reports.csv"><i class="bi bi-download"></i> Download CSV</a> <a class="btn btn-outline-primary mb-3" href="/reports.pdf"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a> <button class="btn btn-outline-secondary mb-3" onclick="window.print()"><i class="bi bi-printer"></i> Print View</button><div class="row"><div class="col-md-4"><div class="card p-3 mb-3"><canvas id="a"></canvas></div></div><div class="col-md-4"><div class="card p-3 mb-3"><canvas id="b"></canvas></div></div><div class="col-md-4"><div class="card p-3 mb-3"><canvas id="c"></canvas></div></div></div>
+<div class="card p-4 mt-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <h5 class="mb-0"><i class="bi bi-file-text text-primary"></i> Auto-Generated Official Weekly Summary</h5>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="if('speechSynthesis' in window){window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(document.getElementById('officialSummaryText').innerText))}"><i class="bi bi-volume-up"></i> Listen Summary</button>
+  </div>
+  <p id="officialSummaryText" class="mb-0 small">
+    District Grievance &amp; Risk Summary (Simulated Demo Data): Total complaints recorded: <b>{{summary.total}}</b>;
+    Resolved: <b>{{summary.resolved}}</b>; Pending: <b>{{summary.pending}}</b>;
+    Overdue SLA escalations: <b>{{summary.overdue}}</b>; Critical priority cases: <b>{{summary.critical}}</b>;
+    Average citizen satisfaction rating: <b>{{summary.avg_rating}}/5</b>.
+    {% if top_areas %}Top recurring area: <b>{{top_areas[0].area}}</b> ({{top_areas[0].n}} reports).{% endif %}
+  </p>
+</div>
+{% endblock %}
+{% block js %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script><script>
+const D={{dept|tojson}},S={{status|tojson}},P={{pri|tojson}};
+function ch(id,d,t){new Chart(id,{type:'bar',data:{labels:d.map(x=>x.k),datasets:[{label:t,data:d.map(x=>x.n),backgroundColor:'#0f9d9a'}]}})}
+ch('a',D,'By department');ch('b',S,'By status');ch('c',P,'By priority');</script>
+<div class="card p-4 mt-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <h5 class="mb-0"><i class="bi bi-file-text text-primary"></i> Auto-Generated Official Weekly Summary</h5>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="if('speechSynthesis' in window){window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance(document.getElementById('officialSummaryText').innerText))}"><i class="bi bi-volume-up"></i> Listen Summary</button>
+  </div>
+  <p id="officialSummaryText" class="mb-0 small">
+    District Grievance &amp; Risk Summary (Simulated Demo Data): Total complaints recorded: <b>{{summary.total}}</b>;
+    Resolved: <b>{{summary.resolved}}</b>; Pending: <b>{{summary.pending}}</b>;
+    Overdue SLA escalations: <b>{{summary.overdue}}</b>; Critical priority cases: <b>{{summary.critical}}</b>;
+    Average citizen satisfaction rating: <b>{{summary.avg_rating}}/5</b>.
+    {% if top_areas %}Top recurring area: <b>{{top_areas[0].area}}</b> ({{top_areas[0].n}} reports).{% endif %}
+  </p>
+</div>
+{% endblock %}

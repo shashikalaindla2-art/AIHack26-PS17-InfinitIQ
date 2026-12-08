@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block body %}<h2 class="page-title"><i class="bi bi-check-circle-fill text-success"></i> Complaint Registered</h2>
+<div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div class="fs-5">Complaint ID: <b id="cid">{{cid}}</b></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-sm btn-teal" onclick="navigator.clipboard.writeText('{{cid}}');this.textContent='Copied!'"><i class="bi bi-clipboard"></i> Copy ID</button>
+    <a class="btn btn-sm btn-dark" href="/receipt/{{cid}}"><i class="bi bi-file-earmark-pdf"></i> Download Receipt</a>
+    <a class="btn btn-sm btn-outline-primary" href="/track?id={{cid}}"><i class="bi bi-search"></i> Track Complaint</a>
+  </div>
+</div>
+
+<div class="card p-4 mb-3 border-start border-4 border-primary">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <h5 class="mb-0"><i class="bi bi-translate text-primary"></i> Official Bilingual Acknowledgement</h5>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(document.getElementById('ackMain').innerText);u.lang='{{ 'te-IN' if lang=='te' else 'en-IN' }}';window.speechSynthesis.speak(u)}"><i class="bi bi-volume-up"></i> Listen Acknowledgement</button>
+  </div>
+  <p id="ackMain" class="fs-6 fw-semibold mb-2">{{ ack[lang] }}</p>
+  <p class="small text-muted mb-0">{{ ack['te' if lang=='en' else 'en'] }}</p>
+</div>
+
+<div class="card p-3 mb-3">
+  <div class="row g-2 small">
+    <div class="col-md-4"><b>Assigned Department:</b> {{dept}} ({{r.sub_category}})</div>
+    <div class="col-md-4"><b>Risk Priority:</b> <span class="badge bg-{{'danger' if pri=='CRITICAL' else 'warning' if pri=='HIGH' else 'info' if pri=='MEDIUM' else 'secondary'}}">{{pri}} ({{score}}/100)</span></div>
+    <div class="col-md-4"><b>SLA Deadline:</b> {{due}}</div>
+    <div class="col-md-4"><b>Assigned Officer:</b> {{officer}}</div>
+    <div class="col-md-8"><b>AI Risk &amp; Routing Explanation:</b> {{why}}</div>
+  </div>
+</div>
+
+{% if dup %}<div class="alert alert-warning">Similar active complaint <b>{{dup[1]}}</b> detected in the same area; grouped under Master Incident <b>{{dup[0]}}</b> ({{affected_cnt}} linked reports). Your individual Complaint ID <b>{{cid}}</b> remains active and was not rejected.</div>{% endif %}
+<div class="alert alert-danger small mb-0">{{emergency}}</div>{% endblock %}

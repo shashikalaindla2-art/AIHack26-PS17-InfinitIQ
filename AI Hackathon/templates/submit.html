@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block body %}<div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><h2 class="page-title"><i class="bi bi-megaphone"></i> Submit a Grievance</h2><button type="button" class="btn btn-sm btn-outline-primary" onclick="if('speechSynthesis' in window){window.speechSynthesis.cancel();window.speechSynthesis.speak(new SpeechSynthesisUtterance('Submit your civic grievance in English or Telugu using text or voice. Emergency helpline is 112.'))}"><i class="bi bi-volume-up"></i> Listen Guide</button></div>
+<div class="alert alert-danger small mt-2">{{emergency}}</div>
+{% if profanity_warning %}<div class="alert alert-warning"><b>Respectful Communication Notice:</b> {{profanity_warning.warning_en}}<br><small>{{profanity_warning.warning_te}}</small></div>{% endif %}
+<div class="card p-4 mt-3">
+<form method="post" enctype="multipart/form-data" class="row g-3">
+{% if profanity_warning %}<input type="hidden" name="confirm_respectful" value="yes">{% endif %}
+<div class="col-md-6"><label class="form-label">Name (optional)</label><input class="form-control" name="name" value="{{ prefill.name if prefill else session.get('uname','') }}"></div>
+<div class="col-md-6"><label class="form-label">Mobile (optional)</label><input class="form-control" name="mobile" value="{{ prefill.mobile if prefill else session.get('umobile','') }}" pattern="[0-9+ ]{10,14}"></div>
+<div class="col-md-6"><label class="form-label">District</label><input class="form-control" name="district" value="{{ prefill.district if prefill else 'Kurnool' }}"></div>
+<div class="col-md-6"><label class="form-label">Area / Ward</label><select class="form-select" name="area" id="area">{% for a in areas %}<option {% if prefill and prefill.area==a %}selected{% endif %}>{{a}}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label">Title</label><input class="form-control" name="title" value="{{ prefill.title if prefill else '' }}" required></div>
+<div class="col-12"><label class="form-label">Description</label><textarea class="form-control" name="description" id="desc" rows="4" required>{{ prefill.description if prefill else '' }}</textarea>
+<div class="mt-2"><select id="vl" class="form-select d-inline w-auto"><option value="en-IN">English</option><option value="te-IN">Telugu</option><option value="hi-IN">Hindi</option><option value="ta-IN">Tamil</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option></select>
+<button type="button" class="btn btn-outline-secondary" id="mic">Start voice</button> <span id="vmsg" class="small text-muted"></span></div><div id="lwarn" class="small text-warning mt-1"></div></div>
+<div class="col-md-6"><label class="form-label">AI-suggested department (you can change it)</label><select class="form-select" name="dept" id="dept">{% for d in depts %}<option>{{d}}</option>{% endfor %}</select><div id="sug" class="small text-muted"></div></div>
+<div class="col-md-6"><label class="form-label">Category</label><select class="form-select" name="category"><option>Complaint</option><option>Safety hazard</option><option>Request</option><option>Suggestion</option></select></div>
+<div class="col-md-6"><label class="form-label">Photo / Video Evidence (JPG/PNG/MP4/WEBM, max 12 MB)</label><input type="file" class="form-control" name="photo" accept=".jpg,.jpeg,.png,.mp4,.webm" id="evFile"><img id="imgPreview" class="img-fluid rounded mt-2 d-none" style="max-height:140px" alt="Evidence preview"></div>
+<div class="col-md-6"><label class="form-label">Acknowledgement language</label><select class="form-select" name="lang"><option value="en">English</option><option value="te">Telugu</option></select></div>
+<div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="emergency_flag" value="1" id="eflag"><label class="form-check-label fw-bold text-danger" for="eflag">Mark as Urgent / Emergency Safety or Health Issue (Sets CRITICAL priority)</label></div></div>
+<div class="col-12"><button class="btn btn-teal">Submit</button></div></form></div>{% endblock %}
+{% block js %}<script>
+const d=document.getElementById('desc');let t;
+d.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(async()=>{if(d.value.length<6)return;
+const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:d.value,area:document.getElementById('area').value})});
+const j=await r.json();if(d.value.length>=10){document.getElementById('dept').value=j.dept;document.getElementById('sug').textContent='AI suggests: '+j.dept+' / '+j.sub+' ('+Math.round(j.conf*100)+'%)';}
+document.getElementById('lwarn').textContent=(j.abusive&&j.abusive.flagged)?j.abusive.warning_en:'';},500)});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById('mic'),vm=document.getElementById('vmsg');let rec,on=false;
+if(!SR){mic.disabled=true;vm.textContent='Voice input is not supported in this browser (try Chrome). Please type instead.'}
+else mic.onclick=()=>{if(on){rec.stop();return}rec=new SR();rec.lang=document.getElementById('vl').value;rec.continuous=true;
+rec.onresult=e=>{d.value+=' '+Array.from(e.results).slice(e.resultIndex).map(x=>x[0].transcript).join(' ');d.dispatchEvent(new Event('input'))};
+rec.onend=()=>{on=false;mic.textContent='Start voice'};rec.onerror=()=>{vm.textContent='Voice input failed; please type.'};rec.start();on=true;mic.textContent='Stop voice'};
+document.getElementById("evFile").addEventListener("change",e=>{const f=e.target.files[0],p=document.getElementById("imgPreview");if(f&&f.type.startsWith("image/")){p.src=URL.createObjectURL(f);p.classList.remove("d-none")}else{p.classList.add("d-none")}});
+</script>{% endblock %}

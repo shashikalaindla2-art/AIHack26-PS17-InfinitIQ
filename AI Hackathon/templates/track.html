@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block body %}<h2 class="page-title"><i class="bi bi-search"></i> Track Complaint</h2>
+<form class="d-flex gap-2 mb-3"><input class="form-control" name="id" value="{{cid}}" placeholder="JANASEVA-2026-0001"><button class="btn btn-teal">Track</button></form>
+{% if cid and not c %}<div class="alert alert-warning">No complaint found with that ID.</div>{% endif %}
+{% if c %}<div class="card p-3 mb-3"><div class="d-flex justify-content-between flex-wrap gap-2"><div><b>{{c.id}}</b> · submitted {{c.created}} · {{c.category}}</div><a class="btn btn-sm btn-outline-primary" href="/receipt/{{c.id}}"><i class="bi bi-download"></i> Receipt</a></div>
+<p class="mt-2">Department: {{c.dept}} · Priority: {{c.priority}} · Status: <b>{{c.status}}</b>{% if overdue %} <span class="badge bg-danger">SLA overdue, escalated</span>{% endif %}</p>
+<p>SLA deadline: {{c.sla_due}} · Master incident: {{c.master_id}} ({{master}} affected report{{'s' if master!=1}})</p>
+{% if master_row %}<p class="small text-muted">Master Incident Summary: {{master_row.title or master_row.sub}} ({{master_row.area}}, Status: {{master_row.status}})</p>{% endif %}
+<p class="text-muted">{{desc}}</p>
+{% if c.ai_reply_en %}<div class="alert alert-info"><b>AI Update:</b> {{c.ai_reply_en}}<br><small>{{c.ai_reply_te}}</small></div>{% endif %}
+{% if c.resolution %}<div class="alert alert-success mb-0"><b>Resolution:</b> {{c.resolution}}</div>{% endif %}</div>
+
+<div class="card p-3 mb-3"><h6>Progress Timeline</h6><div class="d-flex flex-wrap gap-2">{% for st in statuses %}<span class="badge {{ 'bg-teal' if st==c.status else 'bg-secondary' }}">{{st}}</span>{% endfor %}</div></div>
+
+<h5>Status history</h5><ul class="list-group mb-4">{% for x in h %}<li class="list-group-item">{{x.ts}} · <b>{{x.status}}</b> · {{x.note}}</li>{% endfor %}</ul>
+
+<div class="card p-3"><h6>Citizen Feedback &amp; Rating</h6>
+{% if c.rating %}<p class="mb-2">Current Rating: <b>{{c.rating}}/5</b> — {{c.feedback}}</p>{% endif %}
+<form method="post" class="row g-2">
+<input type="hidden" name="cid" value="{{c.id}}">
+<div class="col-md-3"><select name="rating" class="form-select" required><option value="">Rate (1-5)</option><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Average</option><option value="2">2 - Poor</option><option value="1">1 - Very Poor</option></select></div>
+<div class="col-md-7"><input name="feedback" class="form-control" placeholder="Share feedback on resolution..."></div>
+<div class="col-md-2"><button class="btn btn-teal w-100">Submit</button></div>
+</form></div>{% endif %}{% endblock %}

@@ -1,0 +1,9 @@
+app/
+notebooks/
+janaseva_vscode_proto/
+janaseva.db
+*.db
+__pycache__/
+*.pyc
+.env
+*.zip

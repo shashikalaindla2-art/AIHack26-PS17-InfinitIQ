@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block body %}<div class="d-flex justify-content-between flex-wrap gap-2"><h2 class="page-title"><i class="bi bi-kanban"></i> Admin &amp; Risk Command Dashboard</h2>
+<div><a class="btn btn-sm btn-teal" href="/admin/departments"><i class="bi bi-building"></i> Departments</a> <a class="btn btn-sm btn-teal" href="/analytics"><i class="bi bi-bar-chart"></i> Analytics</a> <a class="btn btn-sm btn-teal" href="/reports"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a> <a class="btn btn-sm btn-outline-secondary" href="/admin/logout">Logout</a></div></div>
+
+{% if critical_alerts %}<div class="alert alert-danger mt-2 mb-3">
+  <b><i class="bi bi-exclamation-octagon-fill"></i> IMMEDIATE CRITICAL RISK ALERTS ({{critical_alerts|length}} active):</b>
+  <ul class="mb-0 mt-1 small">{% for ca in critical_alerts %}<li><a href="/admin/c/{{ca.id}}" class="fw-bold text-danger">{{ca.id}}</a> — {{ca.title or ca.dept}} ({{ca.area}}, Risk {{ca.score}}/100, SLA {{ca.sla_due}})</li>{% endfor %}</ul>
+</div>{% endif %}
+
+<div class="row g-3 my-2 text-center">{% for k,v in sm.items() %}<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{v}}</div><small>{{k}}</small></div></div>{% endfor %}</div>
+
+<form class="row g-2 mb-3">
+  <div class="col-md-2"><input class="form-control" name="q" placeholder="Complaint ID" value="{{request.args.q or ''}}"></div>
+  <div class="col-md-2"><select class="form-select" name="priority"><option value="">All Risk Levels</option><option value="CRITICAL" {{'selected' if request.args.priority=='CRITICAL'}}>CRITICAL</option><option value="HIGH" {{'selected' if request.args.priority=='HIGH'}}>HIGH</option><option value="MEDIUM" {{'selected' if request.args.priority=='MEDIUM'}}>MEDIUM</option><option value="LOW" {{'selected' if request.args.priority=='LOW'}}>LOW</option></select></div>
+  <div class="col-md-2"><select class="form-select" name="dept"><option value="">All Departments</option>{% for d in depts %}<option {{'selected' if request.args.dept==d}}>{{d}}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="area"><option value="">All Areas</option>{% for a in areas %}<option {{'selected' if request.args.area==a}}>{{a}}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="status"><option value="">All Statuses</option>{% for s in statuses %}<option {{'selected' if request.args.status==s}}>{{s}}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-flex gap-1"><input type="date" class="form-control" name="date" value="{{request.args.date or ''}}"><button class="btn btn-teal">Go</button></div>
+</form>
+
+<p class="small text-muted mb-2">Sorted automatically in descending risk priority order: <b>CRITICAL &rarr; HIGH &rarr; MEDIUM &rarr; LOW</b>.</p>
+{% for r in rows %}<a href="/admin/c/{{r.id}}" class="card p-3 mb-2 hover-lift text-decoration-none text-reset {{ 'border-danger border-2' if r.priority=='CRITICAL' else '' }}">
+  <div class="d-flex justify-content-between flex-wrap gap-2">
+    <b>{% if r.priority=='CRITICAL' %}<i class="bi bi-exclamation-triangle-fill text-danger"></i> {% endif %}{{r.id}} · {{r.title or r.sub}}</b>
+    <span><span class="badge bg-{{'danger' if r.priority=='CRITICAL' else 'warning text-dark' if r.priority=='HIGH' else 'info text-dark' if r.priority=='MEDIUM' else 'secondary'}}">{{r.priority}} ({{r.score}}/100)</span> <span class="badge bg-dark">{{r.status}}</span>{% if r.late %} <span class="badge bg-danger">SLA OVERDUE</span>{% endif %}</span>
+  </div>
+  <div class="small text-muted mt-1">{{r.dept}} · {{r.area}} · {{r.created}}{% if r.officer %} · Officer: {{r.officer}}{% endif %}</div>
+  <div class="small text-muted">{{r.why}}</div>
+</a>{% else %}<p class="text-muted">No complaints match.</p>{% endfor %}
+
+<div class="row g-3 mt-3">
+<div class="col-lg-6"><div class="card p-3"><h5>Publish Public Announcement</h5>
+<form method="post" class="row g-2"><input type="hidden" name="action" value="announce">
+<div class="col-md-6"><input class="form-control" name="ann_title" placeholder="Notice title" required></div>
+<div class="col-md-6"><select class="form-select" name="ann_area"><option>All Wards (Simulated)</option>{% for a in areas %}<option>{{a}}</option>{% endfor %}</select></div>
+<div class="col-12"><textarea class="form-control" name="ann_body" rows="2" placeholder="Service update or maintenance notice..." required></textarea></div>
+<div class="col-12"><button class="btn btn-sm btn-teal">Publish Notice</button></div>
+</form></div></div>
+<div class="col-lg-6"><div class="card p-3"><h5>Duplicate Suggestions Review</h5>
+{% for dl in dups %}<div class="d-flex justify-content-between align-items-center border-bottom py-1 small"><span><b>{{dl.duplicate_cid}}</b> &rarr; {{dl.master_id}} ({{dl.similarity}}) [{{dl.status}}]</span>
+<span class="d-flex gap-1"><form method="post" action="/admin/dup/{{dl.id}}/Confirmed"><button class="btn btn-sm btn-outline-success py-0">Confirm</button></form><form method="post" action="/admin/dup/{{dl.id}}/Dismissed"><button class="btn btn-sm btn-outline-secondary py-0">Dismiss</button></form></span></div>{% else %}<p class="text-muted small mb-0">No pending duplicate suggestions.</p>{% endfor %}</div></div>
+</div>{% endblock %}

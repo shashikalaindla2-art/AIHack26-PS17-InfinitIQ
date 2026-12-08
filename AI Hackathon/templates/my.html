@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}<div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><h2 class="page-title"><i class="bi bi-person-check"></i> Welcome, {{uname}}</h2><a class="btn btn-teal" href="/submit"><i class="bi bi-plus-circle"></i> New complaint</a></div>
+<div class="row g-3 my-2 text-center">{% for k,v in stats.items() %}<div class="col-6 col-md-3"><div class="card stat p-3"><div class="num">{{v}}</div><small>{{k}}</small></div></div>{% endfor %}</div>
+<div class="row g-3"><div class="col-lg-8"><h5 class="mt-3">My complaints</h5>
+{% for r in rows %}<div class="card p-3 mb-3 hover-lift"><div class="d-flex justify-content-between flex-wrap"><b>{{r.id}}</b><span class="badge bg-{{'success' if r.status in ('Resolved','Closed') else 'info' if r.status=='In Progress' else 'secondary'}}">{{r.status}}</span></div>
+<div class="small text-muted">{{r.title}} · {{r.dept}} · {{r.area}} · {{r.priority}}</div><div class="pb my-2"><i style="width:{{prog[r.id]}}%"></i></div>
+<div class="small d-flex justify-content-between"><span>SLA: {{r.sla_due}}</span><a href="/track?id={{r.id}}">View progress</a></div></div>
+{% else %}<div class="card p-4 text-center text-muted">No complaints yet. <a href="/submit">Submit your first one</a>.</div>{% endfor %}</div>
+<div class="col-lg-4"><h5 class="mt-3"><i class="bi bi-bell"></i> Notifications</h5><div class="card p-3">{% for n in notes %}<div class="feed"><span class="dot" style="background:{{'#d63a4a' if not n.seen else '#9fb0c8'}}"></span><div class="small">{{n.msg}}<div class="text-muted">{{n.ts}}</div></div></div>{% else %}<p class="text-muted mb-0 small">You will see admin updates here.</p>{% endfor %}</div></div></div>{% endblock %}

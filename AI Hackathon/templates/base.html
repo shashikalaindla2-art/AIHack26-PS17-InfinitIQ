@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JanaSeva | Raise · Track · Resolve</title><link rel="icon" href="/favicon.png"><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/style.css" rel="stylesheet">{% block head %}{% endblock %}</head><body>
+<nav class="navbar navbar-expand-lg navbar-dark"><div class="container"><a class="navbar-brand fw-bold d-flex align-items-center gap-2 notranslate" href="/"><span class="logo-chip"><img src="/logo.png" onerror="this.onerror=null;this.src='/static/logo.png'" alt="JanaSeva logo"></span>JanaSeva</a>
+<button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#n"><span class="navbar-toggler-icon"></span></button>
+<div id="n" class="collapse navbar-collapse"><div class="navbar-nav ms-auto">
+<a class="nav-link" href="/">Home</a><a class="nav-link" href="/submit">Submit Complaint</a><a class="nav-link" href="/track">Track Complaint</a>
+<a class="nav-link" href="/dashboard">Public Dashboard</a>{% if uid %}<a class="nav-link" href="/my"><i class="bi bi-bell"></i> My Dashboard{% if unread %} <span class="badge bg-danger">{{unread}}</span>{% endif %}</a><a class="nav-link" href="/logout">Logout</a>{% else %}<a class="nav-link" href="/login"><i class="bi bi-person"></i> Citizen Login</a>{% endif %}<a class="nav-link" href="/map">Flood &amp; Hotspot Map</a><a class="nav-link" href="/analytics">AI Analytics</a><a class="nav-link" href="/reports">Weekly Reports</a><select id="langsel" class="form-select form-select-sm notranslate ms-lg-2" style="width:auto" aria-label="Language"></select><button id="theme" class="btn btn-sm btn-outline-light ms-lg-2" title="Dark / light"><i class="bi bi-moon-stars"></i></button><a class="nav-link cta" href="/admin"><i class="bi bi-person-lock"></i> Admin</a></div></div></div></nav>
+<div class="container my-4">
+{% if announcements %}<div class="alert alert-info py-2 px-3 small d-flex justify-content-between align-items-center flex-wrap gap-2"><div><i class="bi bi-megaphone-fill me-1"></i><b>Notice:</b> {{announcements[0].title}} — {{announcements[0].body}} ({{announcements[0].area}})</div></div>{% endif %}
+{% for c,m in get_flashed_messages(with_categories=true) %}<div class="alert alert-{{c}}">{{m}}</div>{% endfor %}{% block body %}{% endblock %}</div>
+<footer class="text-center small text-muted pb-4">Demo project (AI Hackathon 2026, Team InfinitIQ). All data and coordinates are simulated or approximate.</footer>
+
+<!-- JanaSeva AI Floating Assistant (Doubts + Voice Input + Audio Summary) -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:1060">
+  <button id="jsChatToggle" class="btn btn-teal shadow" type="button"><i class="bi bi-robot"></i> JanaSeva AI</button>
+  <div id="jsChatBox" class="card shadow-lg mt-2 p-3 d-none" style="width:340px;max-width:92vw">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <b><i class="bi bi-robot text-primary"></i> JanaSeva AI Assistant</b>
+      <div class="d-flex gap-1">
+        <button id="jsListenSummary" type="button" class="btn btn-sm btn-outline-primary" title="Listen audio summary"><i class="bi bi-volume-up"></i></button>
+        <button id="jsChatClose" type="button" class="btn btn-sm btn-outline-secondary">&times;</button>
+      </div>
+    </div>
+    <div id="jsChatLog" class="small bg-light rounded p-2 mb-2" style="max-height:200px;overflow-y:auto">Ask any doubt about complaints, tracking, duplicates, or flood alerts.</div>
+    <div class="input-group input-group-sm">
+      <select id="jsChatLang" class="form-select" style="max-width:74px"><option value="en">EN</option><option value="te">TE</option></select>
+      <input id="jsChatInput" type="text" class="form-control" placeholder="Type or speak doubt...">
+      <button id="jsChatMic" type="button" class="btn btn-outline-secondary" title="Voice input"><i class="bi bi-mic"></i></button>
+      <button id="jsChatSend" type="button" class="btn btn-teal">Ask</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>{% block js %}{% endblock %}<script src="/app.js"></script><div id="google_translate_element" style="display:none"></div><script src="/lang.js"></script><script src="//translate.google.com/translate_a/element.js?cb=gtInit"></script>
+<script>
+const tgl=document.getElementById('jsChatToggle'),box=document.getElementById('jsChatBox'),cls=document.getElementById('jsChatClose');
+const logEl=document.getElementById('jsChatLog'),inpEl=document.getElementById('jsChatInput'),sndBtn=document.getElementById('jsChatSend');
+const micBtn=document.getElementById('jsChatMic'),spkBtn=document.getElementById('jsListenSummary'),lngEl=document.getElementById('jsChatLang');
+tgl.onclick=()=>box.classList.toggle('d-none'); cls.onclick=()=>box.classList.add('d-none');
+function speakText(txt,lang){if(!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=lang==='te'?'te-IN':'en-IN';window.speechSynthesis.speak(u)}
+spkBtn.onclick=()=>{const summary=document.querySelector('h1,h2')?.innerText+' — '+document.body.innerText.slice(0,260);speakText(summary,lngEl.value)};
+async function askBot(){const q=inpEl.value.trim();if(!q)return;logEl.innerHTML+='<div class="mt-1"><b>You:</b> '+q+'</div>';inpEl.value='';
+const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,lang:lngEl.value})});
+const j=await r.json();logEl.innerHTML+='<div class="mt-1 text-primary"><b>JanaSeva AI:</b> '+j.reply+'</div>';logEl.scrollTop=logEl.scrollHeight;speakText(j.reply,lngEl.value)}
+sndBtn.onclick=askBot; inpEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();askBot()}});
+const SR2=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR2&&micBtn){micBtn.onclick=()=>{const r=new SR2();r.lang=lngEl.value==='te'?'te-IN':'en-IN';r.onresult=e=>{inpEl.value=e.results[0][0].transcript;askBot()};r.start()}}
+</script></body></html>

@@ -1,0 +1,9 @@
+{
+  "test_samples": 150,
+  "baseline_routing_macro_f1": 0.0685,
+  "model_routing_macro_f1": 1.0,
+  "duplicate_detection_precision": 1.0,
+  "baseline_avg_resolution_hours": 20.86,
+  "smart_routed_avg_resolution_hours": 12.93,
+  "resolution_time_reduction_pct": 38.0
+}
