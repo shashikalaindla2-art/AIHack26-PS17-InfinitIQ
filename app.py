@@ -1349,7 +1349,8 @@ def submit():
         return render_template('submit.html', areas=list(AREAS), wards_meta=WARDS, emergency=EMERGENCY, prefill=dict(request.form))
 @app.route("/receipt/<cid>")
 def receipt(cid):
-    c = db().execute("SELECT * FROM complaints WHERE id=?", (cid.strip().upper(),)).fetchone()
+    cid_norm = cid.strip().upper()
+    c = db().execute("SELECT * FROM complaints WHERE UPPER(id)=?", (cid_norm,)).fetchone()
     if not c:
         flash("Complaint receipt not found.", "warning")
         return redirect(url_for("track"))

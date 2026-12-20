@@ -17,3 +17,5 @@ build/
 .env
 uploads/
 reports/
+
+.env.local
